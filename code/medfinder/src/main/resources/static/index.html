@@ -1,0 +1,144 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedFinder | Find Medicine Near You</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="#" onclick="show('search');return false">
+        <span class="brand-icon">✚</span>
+        <span>Med<span class="brand-accent">Finder</span><small>MEDICINE, MADE ACCESSIBLE</small></span>
+    </a>
+    <nav class="nav-links">
+        <button class="nav-link active" onclick="show('search')">Find medicine</button>
+        <button class="nav-link" onclick="show('account')">My account</button>
+        <button class="nav-link" onclick="show('dash')">Dashboard</button>
+    </nav>
+    <div class="nav-actions">
+        <span id="navUser" class="nav-user">Guest</span>
+        <button class="btn btn-outline btn-small" onclick="show('account')">Sign in</button>
+        <button class="btn btn-primary btn-small" onclick="logout()">Logout</button>
+    </div>
+</header>
+
+<main>
+    <section id="search" class="page-section">
+        <div class="hero">
+            <div class="hero-copy">
+                <span class="eyebrow"><span class="live-dot"></span> YOUR LOCAL PHARMACY NETWORK</span>
+                <h1>Find your medicine.<br><span>Without the search.</span></h1>
+                <p>Search nearby pharmacies, compare prices and check medicine availability before you visit.</p>
+                <form id="searchForm" class="search-box">
+                    <span class="search-icon">⌕</span>
+                    <input id="query" placeholder="Search medicine name, e.g. Paracetamol" required>
+                    <button class="btn btn-primary" type="submit">Search medicines <span>→</span></button>
+                </form>
+                <div class="hero-trust">
+                    <span>✓ Verified pharmacies</span>
+                    <span>✓ Live stock information</span>
+                    <span>✓ Easy reservations</span>
+                </div>
+            </div>
+            <div class="hero-art">
+                <div class="hero-circle"></div>
+                <div class="medicine-illustration">
+                    <div class="pill-bottle"><span>✚</span><i>MEDICINE</i></div>
+                    <div class="pill pill-one"></div>
+                    <div class="pill pill-two"></div>
+                    <div class="cross-bubble">✚</div>
+                </div>
+                <div class="floating-note"><span class="note-check">✓</span><span><b>Find it nearby</b><small>Compare local pharmacies</small></span></div>
+            </div>
+        </div>
+
+        <div class="content-wrap">
+            <div class="section-heading">
+                <div><span class="eyebrow">SMART MEDICINE SEARCH</span><h2>Available near you</h2><p>Compare availability and choose the pharmacy that works for you.</p></div>
+                <div class="result-tools">
+                    <button class="btn btn-outline" id="locationBtn" type="button">◎ Use my location</button>
+                    <select id="sortSelect" aria-label="Sort results">
+                        <option value="recommended">Recommended</option>
+                        <option value="price">Price: Low to high</option>
+                        <option value="distance">Nearest first</option>
+                    </select>
+                </div>
+            </div>
+            <div id="searchMessage" class="message hidden"></div>
+            <div id="resultsSummary" class="results-summary hidden"></div>
+            <div id="results" class="results-grid">
+                <div class="empty-state"><div class="empty-icon">⌕</div><h3>What medicine are you looking for?</h3><p>Enter a medicine name above to compare local pharmacy availability.</p></div>
+            </div>
+            <div id="mapSection" class="map-section hidden">
+                <div class="map-heading"><div><span class="eyebrow">EXPLORE LOCATIONS</span><h2>Pharmacies on the map</h2></div><span class="map-caption">Map data © OpenStreetMap</span></div>
+                <div id="pharmacyMap"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="account" class="page-section hidden">
+        <div class="auth-layout">
+            <div class="auth-aside">
+                <span class="eyebrow">WELCOME TO MEDFINDER</span>
+                <h1>Better access.<br><span>Better care.</span></h1>
+                <p>One place to find medicines, compare nearby pharmacies and manage your reservations.</p>
+                <div class="auth-benefit">✚ <span><b>Find nearby stock</b><small>Search participating pharmacies</small></span></div>
+                <div class="auth-benefit">⌖ <span><b>Compare locations</b><small>Choose a convenient pharmacy</small></span></div>
+                <div class="auth-benefit">♡ <span><b>Reserve with confidence</b><small>Track your reservation status</small></span></div>
+            </div>
+            <div class="auth-panel">
+                <div id="auth">
+                    <div class="auth-tabs"><button class="auth-tab active" onclick="authTab('login')">Sign in</button><button class="auth-tab" onclick="authTab('register')">Create account</button></div>
+                    <form id="login" class="auth-form">
+                        <h2>Welcome back</h2><p>Sign in to continue to MedFinder.</p>
+                        <label>Email address</label><input name="email" type="email" placeholder="you@example.com" required>
+                        <label>Password</label><input name="password" type="password" placeholder="Your password" required>
+                        <button class="btn btn-primary btn-full">Sign in <span>→</span></button>
+                    </form>
+                    <form id="register" class="auth-form hidden">
+                        <h2>Create your account</h2><p>Join MedFinder in just a few steps.</p>
+                        <label>Full name</label><input name="name" placeholder="Your full name" required>
+                        <label>Email address</label><input name="email" type="email" placeholder="you@example.com" required>
+                        <label>Password</label><input name="password" type="password" minlength="6" placeholder="At least 6 characters" required>
+                        <label>Account type</label>
+                        <select name="role"><option value="CUSTOMER">Customer</option><option value="OWNER">Pharmacy owner</option></select>
+                        <div id="ownerFields" class="hidden owner-fields">
+                            <div class="form-note"><b>Pharmacy owner application</b><span>Your pharmacy will be reviewed by an administrator before appearing in customer search.</span></div>
+                            <label>Pharmacy name</label><input name="pharmacyName" placeholder="Pharmacy name">
+                            <label>Pharmacy address</label><input name="address" placeholder="Full pharmacy address">
+                            <div class="two-fields"><div><label>Latitude</label><input name="latitude" type="number" step="any" placeholder="30.90"></div><div><label>Longitude</label><input name="longitude" type="number" step="any" placeholder="75.85"></div></div>
+                            <label>Drug licence number</label><input name="licenseNumber" placeholder="Enter licence number">
+                            <label>Upload licence / certificate</label><input name="certificate" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                            <small class="field-hint">PDF, JPG, PNG or WEBP · Maximum 5 MB</small>
+                        </div>
+                        <button class="btn btn-primary btn-full">Create account <span>→</span></button>
+                    </form>
+                </div>
+                <div id="profile" class="hidden"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="dash" class="page-section hidden">
+        <div class="dashboard-wrap">
+            <div class="dashboard-title"><span class="eyebrow">YOUR MEDFINDER SPACE</span><h1>Dashboard</h1><p>Manage your activity and account.</p></div>
+            <div id="dashboard"><div class="empty-state"><p>Sign in to view your dashboard.</p><button class="btn btn-primary" onclick="show('account')">Sign in</button></div></div>
+        </div>
+    </section>
+</main>
+
+<dialog id="pay" class="payment-dialog"><div id="paybody"></div><button class="btn btn-outline btn-full" onclick="closePay()">Close</button></dialog>
+
+<footer class="footer"><div class="footer-brand">✚ MedFinder</div><p>Helping you find medicine and nearby pharmacies.</p><small>Semester project demonstration · Simulated payments only · No real money charged</small></footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
