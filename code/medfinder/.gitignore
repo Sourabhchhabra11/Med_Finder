@@ -1,3 +1,4 @@
+
 HELP.md
 target/
 .mvn/wrapper/maven-wrapper.jar
@@ -31,3 +32,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### MedFinder private and generated files ###
+code/medfinder/uploads/
+code/medfinder/.env
+code/medfinder/target/

@@ -1,0 +1,25 @@
+MEDFINDER FINALIZED LOCAL BUILD - SETUP
+
+This project retains the existing MySQL/Spring Boot structure and frontend. Static files are served from Spring Boot resources/static.
+
+ADMIN LOGIN (LOCAL DEMO DEFAULT)
+Username: admin
+Password: ChangeMe123!
+
+IMPORTANT: Change these before deploying publicly. Configure environment variables:
+MEDFINDER_ADMIN_USERNAME
+MEDFINDER_ADMIN_PASSWORD
+
+API ACCESS
+Public GET: medicine, pharmacy, inventory, search
+Public POST: reservations (reserve stock)
+Admin-authenticated: create medicine/pharmacy/inventory, update/delete inventory, read reservations
+
+START
+1. Start MySQL using XAMPP and make sure database `medfinder` exists.
+2. From this project folder, run: .\mvnw.cmd spring-boot:run
+3. Open http://localhost:8080
+
+NOTE
+The Maven wrapper JAR was not present in the supplied project archive. If the wrapper cannot run, install Maven or restore the Maven wrapper JAR. This package could not be build-tested in this environment because Maven is unavailable.
+Demo pharmacy inventory records are not real-time verified stock.
