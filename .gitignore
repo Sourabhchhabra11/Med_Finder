@@ -466,3 +466,7 @@ TSWLatexianTemp*
 # Uncomment the next line to have this generated file ignored.
 #*Notes.bib
  
+# MedFinder private and generated files
+code/medfinder/uploads/
+code/medfinder/.env
+code/medfinder/target/
