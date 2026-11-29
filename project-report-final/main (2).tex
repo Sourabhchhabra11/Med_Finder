@@ -1,0 +1,528 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{caption}
+
+\setlength{\emergencystretch}{3em}
+\setlist{itemsep=1pt, topsep=3pt, parsep=1pt}
+\hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue,
+  pdftitle={MedFinder: Real-Time Medicine Availability and Store Locator -- Final Report},
+  pdfauthor={Sourabh Chhabra, Arpit Yadav, Madhav Gupta}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small MedFinder -- Final Project Report}
+\rhead{\small UCS503P}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\cfoot{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\titleformat{\chapter}[display]{\normalfont\Large\bfseries}{\chaptertitlename\ \thechapter}{8pt}{\Large}
+\titlespacing*{\chapter}{0pt}{-10pt}{10pt}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+
+\definecolor{blueBox}{RGB}{198,217,241}
+\definecolor{tealBox}{RGB}{198,235,235}
+\definecolor{orangeBox}{RGB}{252,228,178}
+\definecolor{redBox}{RGB}{248,206,204}
+\definecolor{greenBox}{RGB}{198,239,206}
+
+\begin{document}
+
+% ============================ TITLE PAGE ============================
+\begin{titlepage}
+\centering
+\vspace*{0.3cm}
+{\large UCS503P -- Software Engineering (Project)\par}
+{\large Academic Year 2026--2027\par}
+\vspace{0.8cm}
+\includegraphics[width=3.5cm]{thapar_logo.png}
+\vspace{0.8cm}
+
+{\Huge\bfseries MedFinder: Real-Time\par}
+{\Huge\bfseries Medicine Availability \& Store Locator\par}
+\vspace{0.6cm}
+{\Large Dynamic Inventory Search and Store-Level\par}
+{\Large Medicine Reservation Platform\par}
+\vspace{1.5cm}
+
+{\Large\bfseries Submitted by:\par}
+\vspace{0.6cm}
+\begin{tabular}{@{}ll@{}}
+\textbf{1024030435} & Sourabh Chhabra \\[0.3cm]
+\textbf{1024030446} & Arpit Yadav \\[0.3cm]
+\textbf{1024030436} & Madhav Gupta \\
+\end{tabular}
+\vspace{1cm}
+
+{\Large B.E. Third Year, Computer Science \& Engineering\par}
+\vfill
+{\Large\bfseries Submitted to:\par}
+\vspace{0.3cm}
+{\Large\bfseries Dr. Jeelani Asif\par}
+\vspace{0.3cm}
+{\large Department of Computer Science and Engineering\par}
+\vspace{0.8cm}
+{\large\bfseries Final Evaluation Report\par}
+\vspace{0.8cm}
+{\large Computer Science and Engineering Department\par}
+{\large Thapar Institute of Engineering and Technology, Patiala\par}
+{\large November 2026\par}
+\end{titlepage}
+
+\begin{abstract}
+\noindent
+Patients routinely discover only after travelling to a pharmacy that the medicine they need is out of stock. \textbf{MedFinder} is a web application that removes this uncertainty: verified pharmacies publish their live inventory, and patients search for a medicine to see which nearby verified stores stock it, at what price, and how far away they are. A patient can then reserve the required quantity by paying a 50\% advance, so that the stock is held until pickup. The system is built as a three-tier application using Spring Boot, Spring Data JPA and MySQL on the server, with a browser client using plain HTML, CSS and JavaScript and an interactive Leaflet map. Role-based access separates customers, pharmacy owners and administrators; pharmacies must upload a drug-licence certificate and be approved by an administrator before they appear in any public result. This report documents the problem, the requirements, the design (including all UML diagrams, the Gantt chart and the test cases), the implementation, the results, and the limitations and future work.
+\end{abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+% ============================ CHAPTER 1 ============================
+\chapter{Introduction}
+
+\section{Background and Context}
+Access to the right medicine at the right time is a basic requirement of healthcare, yet no medical store stocks every medicine at all times. Pharmacies in most cities operate independently and keep their stock records privately, so a patient has no way to find out, before leaving home, which nearby store actually holds a given medicine. The problem is most serious in urgent situations and for elderly or chronically ill patients and their caregivers, who cannot easily visit several stores in turn.
+
+\section{Problem Statement}
+Patients lack a centralised, trustworthy way to know which nearby pharmacy has a required medicine in stock. This causes wasted time, unnecessary travel and, in urgent cases, delayed treatment. Even after identifying a store that reportedly has the medicine, a patient cannot be sure it will still be there on arrival. MedFinder addresses this gap with a central inventory-search system over verified, store-level stock records, together with a reservation mechanism that holds the stock for the patient.
+
+\section{Objectives}
+\begin{itemize}
+\item \textbf{Centralised inventory listing:} one platform listing verified pharmacies and the medicines they stock, with price and stock quantity.
+\item \textbf{Search, filter and rank:} search by medicine name and sort results by price or by distance from the user.
+\item \textbf{Travel-time reduction:} let patients see availability before leaving home.
+\item \textbf{Reservation:} let a patient reserve stock at a chosen store so it cannot be sold in the meantime.
+\item \textbf{Trust and verification:} list only pharmacies that submitted a drug-licence certificate and were approved by an administrator.
+\item \textbf{Role-based access:} separate customer, pharmacy-owner and administrator capabilities and enforce them on the server.
+\item \textbf{Deployable engineering stack:} a maintainable stack that can be started with a single command and that scales beyond a prototype.
+\end{itemize}
+
+\section{Scope}
+The deliverable is a working web application with a Spring Boot REST back end, a MySQL database and a browser front end. Payment is simulated (a demonstration payment status), real-time hardware or point-of-sale integration is out of scope, and machine-learning features were explicitly excluded in the proposal.
+
+\section{Report Organisation}
+Chapter~2 reviews the background. Chapter~3 states the requirements. Chapter~4 describes the design and implementation. Chapter~5 is the dedicated section holding all UML diagrams, the Gantt chart and the test cases. Chapter~6 presents results, evaluation and limitations, and Chapter~7 concludes with future work.
+
+% ============================ CHAPTER 2 ============================
+\chapter{Background}
+
+\section{Existing Approaches}
+Patients currently rely on three approaches to find a medicine: visiting stores in person, telephoning stores one by one, or using online pharmacy platforms. The first two have no shared visibility and scale poorly with the number of stores. Online pharmacy platforms deliver from their own fulfilment inventory and mainly serve planned purchases, whereas the urgent case that motivates MedFinder is a patient who needs a specific medicine now from a nearby store. MedFinder therefore focuses on store-level availability and proximity rather than on home delivery.
+
+\section{Key Concepts Used}
+\begin{itemize}
+\item \textbf{Three-tier architecture:} separation of presentation, application logic and data storage \cite{spring}.
+\item \textbf{Object--relational mapping:} Hibernate/JPA maps Java entities to MySQL tables, so the data model is defined once in code.
+\item \textbf{Great-circle distance:} the haversine formula gives the distance between two latitude/longitude pairs; MedFinder uses it with the browser's geolocation to rank stores by distance.
+\item \textbf{Password hashing:} account passwords are stored as BCrypt hashes, an adaptive hash designed for password storage \cite{bcrypt}.
+\item \textbf{Role-based access control:} every protected endpoint checks the logged-in account's role and, for owners, that the resource belongs to their own pharmacy.
+\item \textbf{Interactive maps:} the Leaflet library renders verified pharmacies on an OpenStreetMap-based map \cite{leaflet}.
+\end{itemize}
+
+% ============================ CHAPTER 3 ============================
+\chapter{Requirements and Analysis}
+
+\section{Stakeholders}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{3cm}p{12.4cm}}
+\toprule
+\textbf{Stakeholder} & \textbf{Interest and capabilities} \\
+\midrule
+Customer (patient) & Searches medicines, sorts by price/distance, views pharmacies on a map, reserves stock with an advance payment, tracks reservations and requests refunds. \\
+Pharmacy owner & Registers a pharmacy with a drug-licence number and certificate, manages own inventory (add, update price/stock, delete), accepts, rejects or cancels reservations and decides on refund requests. \\
+Administrator & Verifies or rejects pharmacy registrations (a rejection needs a reason), maintains the medicine catalogue and creates owner accounts for verified pharmacies. \\
+\bottomrule
+\end{tabular}
+\caption{Stakeholders and their capabilities}
+\end{table}
+
+\section{Functional Requirements}
+\begin{enumerate}
+\item \textbf{FR1} -- Users shall register and log in; customers and owners register themselves, and the system shall store passwords as BCrypt hashes.
+\item \textbf{FR2} -- A pharmacy owner shall register with a drug-licence number and an uploaded certificate image; the pharmacy shall start in the \texttt{PENDING} state.
+\item \textbf{FR3} -- An administrator shall approve (\texttt{VERIFIED}) or reject (\texttt{REJECTED}, with a mandatory reason) each pharmacy.
+\item \textbf{FR4} -- Only verified pharmacies and their inventory shall appear in public listings and search results.
+\item \textbf{FR5} -- A user shall search by medicine name (case-insensitive, partial match) and see price, stock and distance for each result.
+\item \textbf{FR6} -- Results shall be sortable by price and by distance from the user's detected location, and shown on a map.
+\item \textbf{FR7} -- An owner shall add, update and delete inventory records only for their own pharmacy.
+\item \textbf{FR8} -- A customer shall reserve a quantity of an in-stock medicine at a verified pharmacy; the system shall hold the stock and record a 50\% advance.
+\item \textbf{FR9} -- The owner shall accept, reject or cancel a reservation; rejection and cancellation shall issue a refund and release the held stock.
+\item \textbf{FR10} -- A customer shall be able to request a refund; the owner shall approve or deny it.
+\end{enumerate}
+
+\section{Non-Functional Requirements}
+\begin{itemize}
+\item \textbf{Security:} authentication via server-side sessions, hashed passwords, and server-side authorisation on every protected endpoint.
+\item \textbf{Usability:} a responsive browser interface usable on low-to-mid range devices without installation.
+\item \textbf{Performance:} the proposal's target is a median time-to-find (TTF) of at most 3 seconds for a search.
+\item \textbf{Maintainability:} a layered code structure (controllers, repositories, entities, configuration) and a Maven build.
+\item \textbf{Data integrity:} stock can never become negative, and held stock is restored when a reservation is rejected or cancelled.
+\end{itemize}
+
+\section{Use Cases}
+The use-case diagram (Figure~\ref{fig:usecase}) shows the patient searching and filtering medicines, checking availability, reserving and viewing reservation status; the store staff managing inventory and registering a store; and the administrator verifying stores.
+
+% ============================ CHAPTER 4 ============================
+\chapter{Design and Implementation}
+
+\section{System Architecture}
+MedFinder follows a three-tier architecture (Figure~\ref{fig:arch}). The browser client calls a stateless-style REST API under \texttt{/api}; the Spring Boot application applies authentication, authorisation and business rules; and JPA repositories persist data in MySQL. Static front-end files are served by the same Spring Boot application, so the whole system starts with one command.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={rectangle, draw, rounded corners, text width=12.6cm, minimum height=1.1cm, align=center, font=\footnotesize},
+  lab/.style={font=\scriptsize, align=center}]
+\node[box, fill=blueBox] (c) {\textbf{Client Layer} -- HTML / CSS / JavaScript\\Search, results, Leaflet map, reservations, owner and admin dashboards};
+\node[box, fill=tealBox, below=1cm of c] (a) {\textbf{Application Layer} -- Spring Boot REST API (\texttt{/api/auth}, \texttt{/api/medicine}, \texttt{/api/pharmacy}, \texttt{/api/inventory},\\ \path{/api/search}, \texttt{/api/reservations}, \texttt{/api/admin})\\ Sessions, BCrypt, role checks, reservation rules};
+\node[box, fill=greenBox, below=1cm of a] (d) {\textbf{Data Layer} -- MySQL via Spring Data JPA / Hibernate\\Account, Pharmacy, Medicine, Inventory, Reservation; licence images in \path{uploads/licenses}};
+\draw[-{Latex}] ([xshift=-1cm]c.south) -- ([xshift=-1cm]a.north) node[midway,left,lab]{HTTP request (JSON)};
+\draw[-{Latex}] ([xshift=1cm]a.north) -- ([xshift=1cm]c.south) node[midway,right,lab]{JSON response};
+\draw[-{Latex}] ([xshift=-1cm]a.south) -- ([xshift=-1cm]d.north) node[midway,left,lab]{JPA queries};
+\draw[-{Latex}] ([xshift=1cm]d.north) -- ([xshift=1cm]a.south) node[midway,right,lab]{entities};
+\end{tikzpicture}
+\caption{MedFinder three-tier architecture}\label{fig:arch}
+\end{figure}
+
+\section{Technology Stack}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{4cm}p{11.4cm}}
+\toprule
+\textbf{Concern} & \textbf{Technology} \\
+\midrule
+Language and build & Java 25, Apache Maven (Maven wrapper included) \\
+Back end & Spring Boot: Spring Web MVC, Spring Data JPA (Hibernate), Spring Security (BCrypt password encoder) \\
+Database & MySQL 8 via the MySQL Connector/J driver; schema generated by Hibernate (\texttt{ddl-auto=update}) \\
+Front end & HTML, CSS and JavaScript served from Spring Boot static resources; Leaflet 1.9.4 for maps \\
+Documentation site & MkDocs, built and published to GitHub Pages by a GitHub Actions workflow on every push to \texttt{master} \\
+Version control & Git and GitHub \\
+\bottomrule
+\end{tabular}
+\caption{Technology stack}
+\end{table}
+
+\section{Data Model}
+Five entities are persisted (see the class and ER diagrams in Chapter~5).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{2.3cm}p{13.1cm}}
+\toprule
+\textbf{Entity} & \textbf{Main attributes} \\
+\midrule
+\texttt{Account} & name, email, BCrypt-hashed password, role (\texttt{CUSTOMER}, \texttt{OWNER}, \texttt{ADMIN}), pharmacy id (for owners), enabled flag \\
+\texttt{Pharmacy} & name, address, latitude, longitude, drug-licence number, certificate path, verification status (\texttt{PENDING}, \texttt{VERIFIED}, \texttt{REJECTED}), rejection reason \\
+\texttt{Medicine} & name, description \\
+\texttt{Inventory} & medicine, pharmacy, price, stock, last-updated marker; links one medicine to one pharmacy \\
+\texttt{Reservation} & customer and owner account ids, inventory, quantity, total amount, advance amount (50\%), status, payment status, refund status, refund reason, owner decision reason, reservation time \\
+\bottomrule
+\end{tabular}
+\caption{Persistent entities}
+\end{table}
+
+\section{REST API}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{1.5cm}p{5.6cm}p{2.1cm}p{5.6cm}}
+\toprule
+\textbf{Method} & \textbf{Endpoint} & \textbf{Access} & \textbf{Purpose} \\
+\midrule
+POST & \path{/api/auth/register} & public & Register customer or owner (multipart, licence upload) \\
+POST & \path{/api/auth/login}, \path{/logout} & public & Start/end session \\
+GET & \path{/api/auth/me} & logged in & Current account \\
+GET & \path{/api/medicine} & public & Medicine catalogue \\
+POST & \path{/api/medicine} & admin & Add medicine \\
+POST & \path{/api/medicine/owner} & owner & Owner medicine addition \\
+GET & \path{/api/pharmacy} & public & Verified pharmacies only \\
+POST & \path{/api/admin/pharmacies/{id}/verification} & admin & Verify or reject a pharmacy \\
+POST & \path{/api/admin/pharmacies/{id}/owner} & admin & Create owner for a verified pharmacy \\
+GET & \path{/api/inventory} & public & Inventory of verified pharmacies \\
+POST, PUT, DELETE & \path{/api/inventory[/{id}]} & owner (own) & Manage own inventory \\
+GET & \path{/api/search?medicine=} & public & Case-insensitive partial name search, verified pharmacies only \\
+POST & \path{/api/reservations} & customer & Reserve stock \\
+GET & \path{/api/reservations}, \path{/mine} & role-based & List reservations \\
+POST & \path{/api/reservations/{id}/decision} & owner & Accept, reject or cancel \\
+POST & \path{/api/reservations/{id}/refund-request} & customer & Request refund \\
+POST & \path{/api/reservations/{id}/refund-decision} & owner & Approve or deny refund \\
+\bottomrule
+\end{tabular}
+\caption{REST API summary}
+\end{table}
+
+\section{Key Mechanisms}
+
+\subsection{Pharmacy Verification}
+An owner registers with a drug-licence number and a certificate image, which is stored under \path{uploads/licenses} with a random file name. The pharmacy is created as \texttt{PENDING}. The administrator verifies or rejects it; rejection requires a written reason. Public endpoints (\texttt{/api/pharmacy}, \texttt{/api/inventory}, \path{/api/search}) filter on \texttt{VERIFIED}, and reservations against an unverified pharmacy are refused, so unverified stores can never receive customers.
+
+\subsection{Search and Distance Ranking}
+GET \path{/api/search} performs a case-insensitive partial match on the medicine name over inventory records. The browser obtains the user's coordinates through the Geolocation API and computes the haversine distance to each pharmacy,
+\[
+d = 2R\,\operatorname{atan2}\!\left(\sqrt{a},\sqrt{1-a}\right),\quad
+a=\sin^2\!\tfrac{\Delta\varphi}{2}+\cos\varphi_1\cos\varphi_2\sin^2\!\tfrac{\Delta\lambda}{2},\quad R=6371\text{ km},
+\]
+and the list can be sorted by price or by distance. Verified pharmacies are also plotted on a Leaflet map.
+
+\subsection{Reservation, Advance Payment and Refund}
+A customer reserves a quantity from a specific inventory record. The server checks the role, the quantity ($\geq 1$), the pharmacy's verification status, the owner account, and that enough stock exists; it then decrements stock, records the total, a 50\% advance and a demonstration payment status, and creates the reservation as \texttt{PENDING\_OWNER}. The owner accepts (\texttt{ACCEPTED}), rejects (\texttt{REJECTED}), or cancels (\texttt{OWNER\_CANCELLED}); rejection and cancellation issue a refund and restore the held stock. A customer may request a refund while the reservation is pending or accepted, and the owner approves (\texttt{CUSTOMER\_CANCELLED}, stock restored) or denies it. Invalid transitions return HTTP 409.
+
+\subsection{Security}
+Passwords are hashed with BCrypt; on login the previous session is invalidated and a new one is created. Every protected endpoint resolves the account from the session and checks its role; owner operations additionally verify that the target pharmacy or inventory record belongs to the owner. A deliberately seeded administrator account is created at start-up from the environment variables \path{MEDFINDER_ADMIN_USERNAME} and \path{MEDFINDER_ADMIN_PASSWORD}.
+
+\subsection{Front End}
+The single-page client provides the search form, a sort selector, a location button, result cards with price, stock and distance, the pharmacy map, login/registration with owner-specific fields, a customer reservation panel, and owner and admin dashboards. All calls go through one \texttt{fetch} wrapper to the REST API.
+
+\section{Build, Run and Deployment}
+The back end is built with the Maven wrapper (\texttt{mvnw spring-boot:run}) and needs a MySQL database named \texttt{medfinder}; static files are served by the same process on port 8080 (see Appendix~A). The deployment view is given in Figure~\ref{fig:deploy}. Project documentation, including the journals, is built with MkDocs and published to GitHub Pages by the workflow in \texttt{.github/workflows/mkdocs.yml}.
+
+% ============================ CHAPTER 5 ============================
+\chapter{UML Diagrams, Gantt Chart and Test Cases}
+
+This chapter collects all modelling and planning artefacts of the project: the UML diagrams (use case, class, sequence, collaboration, activity, deployment) together with the entity--relationship diagram, the data-flow diagrams, the Gantt chart and the test cases.
+
+\section{UML and Analysis Diagrams}
+
+\begin{figure}[H]\centering
+\includegraphics[height=0.78\textheight,width=\textwidth,keepaspectratio]{figures/UseCaseDiagram.png}
+\caption{Use case diagram}\label{fig:usecase}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[height=0.78\textheight,width=\textwidth,keepaspectratio]{figures/ClassDiagram.png}
+\caption{Class diagram}\label{fig:class}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[height=0.86\textheight,width=\textwidth,keepaspectratio]{figures/Sequence_diagram.png}
+\caption{Sequence diagram: search and reserve medicine}\label{fig:seq}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figures/CollaborationDiagram.png}
+\caption{Collaboration diagram: search and reserve medicine}\label{fig:collab}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[height=0.78\textheight,width=\textwidth,keepaspectratio]{figures/Activity_Diagram_01.png}
+\caption{Activity diagram 1: patient searches and reserves a medicine}\label{fig:act1}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[height=0.78\textheight,width=\textwidth,keepaspectratio]{figures/Activity_Diagram_02.png}
+\caption{Activity diagram 2: store registration and verification}\label{fig:act2}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[height=0.7\textheight,width=\textwidth,keepaspectratio]{figures/Activity_Diagram_03.png}
+\caption{Activity diagram 3: view and cancel a reservation}\label{fig:act3}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figures/DeploymentDiagram.png}
+\caption{Deployment diagram}\label{fig:deploy}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[height=0.75\textheight,width=\textwidth,keepaspectratio]{figures/ER_diagram.png}
+\caption{Entity--relationship diagram}\label{fig:er}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[height=0.78\textheight,width=\textwidth,keepaspectratio]{figures/dfd_level_0.png}
+\caption{Data flow diagram, level 0 (context diagram)}\label{fig:dfd0}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[height=0.78\textheight,width=\textwidth,keepaspectratio]{figures/dfd_level_1.png}
+\caption{Data flow diagram, level 1}\label{fig:dfd1}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[height=0.78\textheight,width=\textwidth,keepaspectratio]{figures/dfd_level_2.png}
+\caption{Data flow diagram, level 2 (search and reservation)}\label{fig:dfd2}
+\end{figure}
+
+\section{Gantt Chart}
+The project ran from 3 August 2026 to the final submission on 29 November 2026 in six phases. Figure~\ref{fig:gantt} shows the schedule and the member responsible for each task.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figures/gantt.png}
+\caption{Project Gantt chart}\label{fig:gantt}
+\end{figure}
+
+\section{Team Contributions}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{3.2cm}p{12.2cm}}
+\toprule
+\textbf{Member} & \textbf{Main responsibilities} \\
+\midrule
+Sourabh Chhabra (1024030435) & Technology stack and development plan, system architecture and module structure, REST API structure, Spring Boot project and backend infrastructure, frontend application, login/registration and search interfaces, test cases, integration testing and bug fixing. \\
+Arpit Yadav (1024030446) & Research on existing systems, DFD/UML/ER diagrams, availability, store-distance and location logic, nearby-store locator, sequence, collaboration and deployment diagrams, class diagrams, final presentation and demo. \\
+Madhav Gupta (1024030436) & Problem statement and objectives, activity diagrams, MySQL schema, entities and repositories, medicine-search and inventory APIs, interface animation, sequence, collaboration and deployment diagrams, search optimisation and bug fixing. \\
+\bottomrule
+\end{tabular}
+\caption{Division of work (as planned in the Gantt chart)}
+\end{table}
+
+\section{Test Cases}
+The test cases below cover authentication, pharmacy verification, search, inventory management and the reservation lifecycle. They are derived from the implemented API behaviour; the \emph{Result} column is where the outcome of each test run is recorded.
+
+{\small
+\begin{longtable}{@{}p{0.9cm}p{2.0cm}p{5.2cm}p{5.4cm}p{1.2cm}@{}}
+\caption{Test cases}\label{tab:tests}\\
+\toprule
+\textbf{ID} & \textbf{Module} & \textbf{Scenario and input} & \textbf{Expected result} & \textbf{Result} \\
+\midrule\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Module} & \textbf{Scenario and input} & \textbf{Expected result} & \textbf{Result} \\
+\midrule\endhead
+\bottomrule\endfoot
+TC01 & Auth & Register a customer with valid name, email and password. & Account created with role \texttt{CUSTOMER}; password stored as a BCrypt hash. & \\
+TC02 & Auth & Register an owner with a pharmacy name, address, coordinates, licence number and certificate image. & Pharmacy created with status \texttt{PENDING}; certificate stored under \path{uploads/licenses}. & \\
+TC03 & Auth & Log in with a correct email and password. & Session created; \texttt{/api/auth/me} returns the account. & \\
+TC04 & Auth & Log in with a wrong password. & Login rejected; no session is created. & \\
+TC05 & Auth & Call a protected endpoint without logging in. & HTTP 401 ``Login required''. & \\
+TC06 & Authorisation & Customer calls \texttt{POST /api/medicine}. & HTTP 403 ``Admin only''. & \\
+TC07 & Verification & Admin verifies a pending pharmacy. & Status becomes \texttt{VERIFIED}; pharmacy appears in \texttt{/api/pharmacy}. & \\
+TC08 & Verification & Admin rejects a pharmacy without a reason. & HTTP 400 ``Please provide a rejection reason''. & \\
+TC09 & Verification & Admin rejects a pharmacy with a reason. & Status \texttt{REJECTED}; reason stored; pharmacy stays hidden from public lists. & \\
+TC10 & Verification & Admin creates an owner account for an unverified pharmacy. & Request refused: only verified pharmacies can receive owner accounts. & \\
+TC11 & Search & Search ``paracetamol'' (existing medicine). & Inventory records from verified pharmacies with that medicine are returned. & \\
+TC12 & Search & Search with lower-case or partial text (``para''). & Matching medicines are returned (case-insensitive partial match). & \\
+TC13 & Search & Search a medicine that is not stocked anywhere. & Empty result; the UI shows a ``no results'' message. & \\
+TC14 & Search & Search a medicine stocked only by a \texttt{PENDING} pharmacy. & That pharmacy's record is not returned. & \\
+TC15 & Search & Sort results by price. & Results ordered by ascending price. & \\
+TC16 & Search & Allow browser location and sort by distance. & Each card shows ``x km away''; results ordered nearest first. & \\
+TC17 & Inventory & Owner adds inventory (valid medicine, price $\geq 0$, stock $\geq 0$) for own pharmacy. & Record created with last-updated marker ``Just now''. & \\
+TC18 & Inventory & Owner adds inventory for another pharmacy. & HTTP 403 ``You can only manage your own pharmacy''. & \\
+TC19 & Inventory & Owner adds inventory with a negative price. & HTTP 400 ``Invalid inventory details''. & \\
+TC20 & Inventory & Owner updates stock and price of own record. & Values saved; last-updated refreshed. & \\
+TC21 & Inventory & Owner updates another pharmacy's record. & HTTP 403 ``You can only update your own inventory''. & \\
+TC22 & Inventory & Owner sets a negative stock value. & HTTP 400 ``Price and stock cannot be negative''. & \\
+TC23 & Reservation & Customer reserves quantity 2 of an in-stock item. & Status \texttt{PENDING\_OWNER}; stock reduced by 2; advance = 50\% of total. & \\
+TC24 & Reservation & Customer reserves quantity 0. & HTTP 400 ``Quantity must be at least 1''. & \\
+TC25 & Reservation & Customer reserves more than the available stock. & HTTP 400 ``Insufficient stock''; stock unchanged. & \\
+TC26 & Reservation & Owner account tries to place a reservation. & HTTP 403 ``Customers only''. & \\
+TC27 & Reservation & Reserve at a pharmacy that is not verified. & HTTP 403; reservation not created. & \\
+TC28 & Reservation & Owner accepts a pending reservation. & Status \texttt{ACCEPTED}. & \\
+TC29 & Reservation & Owner rejects a pending reservation. & Status \texttt{REJECTED}; refund issued; stock restored. & \\
+TC30 & Reservation & Owner cancels an accepted reservation with a reason. & Status \texttt{OWNER\_CANCELLED}; reason stored; refund issued; stock restored. & \\
+TC31 & Reservation & Owner accepts an already accepted reservation. & HTTP 409 ``Invalid status transition''. & \\
+TC32 & Reservation & A different owner decides on this reservation. & HTTP 403 ``Access denied''. & \\
+TC33 & Refund & Customer requests a refund for an accepted reservation. & Refund status \texttt{REQUESTED}. & \\
+TC34 & Refund & Customer requests a refund twice. & HTTP 409; second request refused. & \\
+TC35 & Refund & Customer requests a refund for a rejected reservation. & HTTP 409; request refused. & \\
+TC36 & Refund & Owner approves a requested refund. & Status \texttt{CUSTOMER\_CANCELLED}; refund issued; stock restored. & \\
+TC37 & Refund & Owner denies a requested refund. & Refund status \texttt{DENIED}; reservation status unchanged. & \\
+\end{longtable}}
+
+% ============================ CHAPTER 6 ============================
+\chapter{Results and Evaluation}
+
+\section{Objectives Against Delivery}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{4.3cm}p{8.4cm}p{2.4cm}}
+\toprule
+\textbf{Objective} & \textbf{Delivered in the system} & \textbf{Status} \\
+\midrule
+Centralised inventory & \texttt{Inventory} links medicine, pharmacy, price and stock; public listing of verified pharmacies. & Delivered \\
+Search, filter and rank & Case-insensitive partial search; sort by price and by haversine distance; map view. & Delivered \\
+Travel-time reduction & Availability, price and distance shown before the patient leaves home. & Delivered \\
+Reservation & Stock hold with 50\% advance, owner accept/reject/cancel, refunds, stock restoration. & Delivered \\
+Trust and verification & Licence upload, admin approval, rejection reason, verified-only visibility. & Delivered \\
+Role-based access & Customer, owner and admin roles enforced server-side; ownership checks. & Delivered \\
+Fuzzy medicine matching & Planned in the proposal; the current search is a case-insensitive substring match. & Future work \\
+Timed hold expiry & Planned in the proposal; reservations currently stay held until the owner or customer acts. & Future work \\
+\bottomrule
+\end{tabular}
+\caption{Objectives against delivered functionality}
+\end{table}
+
+\section{Evaluation Metrics}
+The proposal defined time-to-find (TTF) as the primary metric. Table~\ref{tab:metrics} lists the metrics with their targets; the measured column is where the values recorded on the deployed system are entered.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{6.2cm}p{4.2cm}p{4.2cm}}
+\toprule
+\textbf{Metric} & \textbf{Target} & \textbf{Measured} \\
+\midrule
+Median time-to-find for \path{/api/search} & $\leq$ 3 s & \\
+Search returns only verified pharmacies & 100\% & \\
+Distance ordering matches known coordinates & 100\% & \\
+Test cases passed (Table~\ref{tab:tests}) & 37 of 37 & \\
+\bottomrule
+\end{tabular}
+\caption{Evaluation metrics}\label{tab:metrics}
+\end{table}
+
+\section{Analysis}
+The delivered system covers the complete patient journey from search to reservation and the complete store journey from registration and verification to inventory and order handling. Design choices that proved useful were (i) filtering every public endpoint on the verification status, which makes it impossible for an unverified store to appear, (ii) keeping stock arithmetic in one place so that reject, cancel and refund paths all restore stock through the same routine, and (iii) serving the client from the Spring Boot application so that the whole system starts with one command.
+
+\section{Limitations}
+\begin{itemize}
+\item Payment is simulated; no payment gateway is integrated.
+\item Inventory freshness is a text marker rather than a timestamp, and stock depends on owners keeping it up to date.
+\item Search is a substring match; there is no fuzzy or brand/generic-name matching.
+\item Reservations have no automatic expiry timer.
+\item Distance is computed in the browser, so very large result sets are not distance-filtered on the server.
+\item Automated testing is limited to a Spring context-load test; the test cases in Chapter~5 are executed manually.
+\item The seeded administrator password must be replaced through environment variables before any public deployment.
+\item Sessions are held in server memory, so horizontal scaling would require a shared session store.
+\end{itemize}
+
+% ============================ CHAPTER 7 ============================
+\chapter{Conclusion and Future Work}
+
+\section{Summary}
+MedFinder gives patients visibility of verified pharmacy stock before they travel, ranks results by price and distance, and lets them hold stock with an advance payment. Trust is established by licence upload and administrator approval, and each role is restricted to its own operations by the server. The project followed the six-phase plan in the Gantt chart and produced a working three-tier system together with the full set of UML and planning artefacts.
+
+\section{Future Work}
+\begin{itemize}
+\item Fuzzy matching on medicine, brand and generic names, and pagination with database indexes for scale.
+\item Timed hold windows with automatic expiry and stock release.
+\item A real payment gateway and SMS/e-mail notifications.
+\item Server-side distance filtering using geospatial queries, and timestamped inventory freshness indicators.
+\item Bulk inventory import (CSV) and integration with pharmacy billing software.
+\item Automated unit and integration tests in a CI pipeline, containerised deployment and a shared session store.
+\end{itemize}
+
+% ============================ APPENDIX ============================
+\appendix
+\chapter{Running the Project}
+\begin{enumerate}
+\item Start MySQL (for example through XAMPP) and create a database named \texttt{medfinder}; the connection settings are in \texttt{application.properties}.
+\item From \texttt{code/medfinder}, run \texttt{mvnw.cmd spring-boot:run} (Windows) or \texttt{./mvnw spring-boot:run}.
+\item Open \texttt{http://localhost:8080}. Sample medicines, pharmacies and inventory are seeded on first run.
+\item Set \path{MEDFINDER_ADMIN_USERNAME} and \path{MEDFINDER_ADMIN_PASSWORD} before any public deployment.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\bibitem{spring} Spring Boot Reference Documentation. \url{https://docs.spring.io/spring-boot/}
+\bibitem{bcrypt} N.\ Provos and D.\ Mazi\`eres, ``A future-adaptable password scheme,'' in \emph{Proc.\ USENIX Annual Technical Conference}, 1999.
+\bibitem{leaflet} Leaflet -- an open-source JavaScript library for interactive maps. \url{https://leafletjs.com/}
+\end{thebibliography}
+
+\end{document}
