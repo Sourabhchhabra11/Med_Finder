@@ -1,0 +1,274 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\setlist{itemsep=2pt, topsep=4pt, parsep=1pt}
+\hypersetup{colorlinks=true, linkcolor=black, urlcolor=blue,
+  pdftitle={MedFinder: Project Proposal},
+  pdfauthor={Sourabh Chhabra, Arpit Yadav, Madhav Gupta}}
+
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small MedFinder -- Project Proposal}
+\rhead{\small UCS503P}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcommand{\tagline}[1]{\hfill{\normalfont\small\itshape #1}}
+
+\begin{document}
+
+% ---------------- TITLE PAGE ----------------
+\begin{titlepage}
+\centering
+\vspace*{0.3cm}
+{\large UCS503P -- Software Engineering (Project)\par}
+{\large Academic Year 2026--2027\par}
+\vspace{0.8cm}
+\includegraphics[width=3.5cm]{thapar_logo.png}\par
+\vspace{0.8cm}
+{\Huge\bfseries MedFinder:\par}
+{\Huge\bfseries Real-Time Medicine Availability\par}
+{\Huge\bfseries \& Store Locator\par}
+\vspace{0.6cm}
+{\Large Project Proposal\par}
+\vspace{1.5cm}
+
+{\Large\bfseries Submitted by:\par}
+\vspace{0.5cm}
+\begin{tabular}{@{}ll@{}}
+\textbf{1024030435} & Sourabh Chhabra \\[0.3cm]
+\textbf{1024030446} & Arpit Yadav \\[0.3cm]
+\textbf{1024030436} & Madhav Gupta \\
+\end{tabular}
+\vspace{0.8cm}
+
+{\large B.E. Third Year, Computer Science \& Engineering\par}
+\vfill
+{\Large\bfseries Submitted to:\par}
+\vspace{0.3cm}
+{\Large\bfseries Dr. Jeelani Asif\par}
+\vspace{0.3cm}
+{\large Department of Computer Science and Engineering\par}
+{\large Thapar Institute of Engineering and Technology, Patiala\par}
+\vspace{0.8cm}
+{\large August 16, 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ---------------- 1 ----------------
+\section{Higher-Order Goal \tagline{secondary framing}}
+
+This project aims to improve access to essential healthcare by reducing the time patients spend searching for medicines during urgent or routine needs. While the underlying issue of pharmacy inventory visibility spans an entire city, the immediate engineering objective is to translate real-time stock and location transparency into a measurable, deployable software solution.
+
+% ---------------- 2 ----------------
+\section{Time-to-Value \tagline{primary heuristic}}
+
+\begin{itemize}
+\item We will deliver meaningful increments quickly by prototyping the core search-and-locate workflow and validating it with users within a short iteration window.
+\item We will prioritise fast feedback over perfection by using weekly iterations (and targeting CI-backed automation early) to reduce release friction.
+\item Success is defined by what can be delivered and measured in the first iteration---a working medicine search and store locator---then improved based on user feedback.
+\end{itemize}
+
+% ---------------- 3 ----------------
+\section{Problem Statement}
+
+Patients in urban and semi-urban areas frequently struggle to find medicines quickly, especially during urgent medical needs. Common pain points include:
+
+\begin{itemize}
+\item \textbf{Fragmented availability:} not every pharmacy stocks every medicine, and there is no way to know which store has a specific item without visiting or calling around.
+\item \textbf{Wasted time and effort:} patients often roam from store to store, which delays treatment and worsens outcomes, particularly for the elderly or critically ill.
+\item \textbf{Unexpected stockouts:} even common, everyday medicines go out of stock without warning, compounding the same problem.
+\item \textbf{No visibility before travel:} there is no simple, centralised way to check medicine availability across nearby stores before stepping out of the house.
+\end{itemize}
+
+\textbf{Why this matters now:} in cities where pharmacies operate independently with no shared inventory system, even a lightweight visibility layer can meaningfully cut down search time and reduce delays in receiving treatment.
+
+% ---------------- 4 ----------------
+\section{Proposed Solution \tagline{software proposition}}
+
+\subsection{Overview}
+We will build a web-based ``Search-to-Pickup'' platform with the following components:
+
+\begin{itemize}
+\item \textbf{Store \& inventory listing:} recognised medical stores register and maintain a live inventory of the medicines they stock.
+\item \textbf{Medicine search:} users search for a medicine and see which nearby stores have it in stock, along with price and distance.
+\item \textbf{Filtering \& sorting:} results can be filtered and sorted by nearest distance and lowest price.
+\item \textbf{Reserve feature:} users can place a short-hold reservation on a medicine at a chosen store so it is not sold out before they arrive.
+\item \textbf{Verified registration:} only recognised, verified pharmacies can list inventory, keeping the platform trustworthy.
+\end{itemize}
+
+\subsection{Core Workflow}
+\begin{enumerate}
+\item The user searches for a medicine and instantly sees a ranked list of nearby stores with stock, price, and distance.
+\item The system checks store-submitted inventory data and flags low-stock or recently updated listings.
+\item The user optionally reserves the medicine at a chosen store, receiving a reservation ID and hold window.
+\item Store staff confirm the reservation and update stock upon pickup or expiry; the record then closes out.
+\end{enumerate}
+
+\subsection{Operational Constraints for an Educational Setting}
+\begin{itemize}
+\item Keep the solution usable on low-to-mid range devices via responsive web design.
+\item Avoid dependence on advanced research algorithms (e.g.\ no ML-based demand forecasting in v1); focus on workflow, data correctness, and search performance.
+\item Design for deployability using common web hosting and managed databases.
+\end{itemize}
+
+% ---------------- 5 ----------------
+\section{Solution Approach \tagline{engineering focus}}
+
+This is an engineering course project, so we focus on scalable data-management and workflow aspects rather than novel algorithm research.
+
+\subsection{Search \& Matching \tagline{non-research}}
+\begin{itemize}
+\item Medicine search will use well-understood techniques: fuzzy text matching on medicine name, brand, and generic name to tolerate typos and partial queries.
+\item Distance ranking will use standard geolocation mathematics (haversine distance) against store coordinates, without claiming state-of-the-art routing.
+\item Inventory freshness will be tracked via simple ``last updated'' timestamps per store--medicine record, surfaced to users so stale listings are visible rather than hidden.
+\end{itemize}
+
+\subsection{Web Architecture \tagline{web-based solution}}
+A typical three-tier web architecture:
+\begin{itemize}
+\item \textbf{Frontend:} responsive UI for patients (search, filters, reservation) and store staff (inventory-management dashboard).
+\item \textbf{Backend API:} authentication, medicine search, inventory CRUD, reservation logic, and store-verification workflow.
+\item \textbf{Database:} store users, stores, medicines, inventory records, reservations, and price history.
+\end{itemize}
+
+\subsection{CI/CD as a Fast-Delivery Enabler}
+CI/CD will be used to:
+\begin{itemize}
+\item automatically build and run tests on every change,
+\item produce repeatable deployment artifacts for staging, and
+\item enable safe and frequent releases of incremental features (e.g.\ adding the Reserve feature after core search is stable).
+\end{itemize}
+
+% ---------------- 6 ----------------
+\section{Evaluation Criteria \tagline{measurable and attributable}}
+
+We define success using measurable metrics tied to the core workflow.
+
+\subsection{Primary Evaluation Metric}
+\textbf{Time-to-find (TTF):} the time between a user submitting a medicine search query and the app returning a usable list of in-stock nearby stores.
+\begin{itemize}
+\item \textbf{Target:} median TTF $\leq$ 3 seconds for search results during the pilot window.
+\item \textbf{Attribution:} measured via server-side request/response timestamps logged for each search query.
+\end{itemize}
+
+\subsection{Secondary Evaluation Metrics}
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{p{4cm}p{7cm}p{3.5cm}}
+\toprule
+\textbf{Metric} & \textbf{Definition} & \textbf{Target / Baseline} \\
+\midrule
+Reservation fulfilment rate & Share of reservations honoured (medicine still available) at pickup versus expired/cancelled & Tracked per pilot week \\
+Search success rate & Share of searches returning at least one in-stock result & Compared to phone-call survey baseline \\
+User clarity & Patient-reported usefulness of results on a 1--5 scale & Mean rating reported \\
+Reliability & Availability of search and reservation during business hours & $\geq$ 99\% uptime in pilot \\
+\bottomrule
+\end{tabular}
+\caption{Secondary evaluation metrics}
+\end{table}
+
+\subsection{Pilot Validation Plan \tagline{high-level}}
+\begin{itemize}
+\item Recruit 10--20 pilot users (patients) and 3--5 partner pharmacies (or simulated store accounts if real partners are unavailable).
+\item Compare metrics before and after within the iteration window by logging baseline estimates via short interviews or manual store-calling exercises.
+\end{itemize}
+
+% ---------------- 7 ----------------
+\section{Scalability \tagline{with foresight}}
+
+The proposition should scale in both theoretical and practical senses.
+
+\subsection{Scalable (Theoretically)}
+The system should support growth in the number of stores, medicines, and concurrent searches by:
+\begin{itemize}
+\item decoupling frontend and backend components,
+\item enabling pagination and indexing for common queries (medicine name, store location), and
+\item using a stateless API design.
+\end{itemize}
+
+\subsection{Operationally Deployable (Practically)}
+The system should run on common web hosting using a managed database, a containerised or platform-hosted deployment, and a CI/CD pipeline for staging and production.
+
+% ---------------- 8 ----------------
+\section{Engine Availability Heuristic}
+
+A mature set of ``engines'' (tooling and services) is available to implement this as a web-based project:
+\begin{itemize}
+\item a web framework for REST APIs and reactive frontend pages,
+\item a managed relational or document database,
+\item an authentication approach (token- or session-based) with separate roles for patients and store staff,
+\item a geolocation/maps service for distance calculation and map display,
+\item a test framework for unit and integration tests, and
+\item a CI runner and staging deployment target.
+\end{itemize}
+We will use these mature components to focus on workflow design, correctness, and measurement rather than inventing new infrastructure.
+
+% ---------------- 9 ----------------
+\section{Project Scope and Deliverables \tagline{iteration-friendly}}
+
+\subsection{Initial Deliverable (First Iteration)}
+\begin{itemize}
+\item Store registration and inventory submission form
+\item Medicine search with distance and price filters
+\item Patient results page: store list with stock status, price, and distance
+\item Basic logging and timestamps for TTF measurement
+\item CI: build, backend unit tests, and linting
+\item CD to staging with a single command or pipeline job
+\end{itemize}
+
+\subsection{Subsequent Deliverables}
+\begin{itemize}
+\item Reserve feature with hold-timer and expiry handling
+\item Notification layer (SMS/email optional in a later iteration; can start with in-app notifications)
+\item Store dashboard for inventory management and reservation metrics
+\item Improved search/filtering and indexed queries for scale readiness
+\end{itemize}
+
+% ---------------- 10 ----------------
+\section{Risks and Mitigations}
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{p{4cm}p{10.5cm}}
+\toprule
+\textbf{Risk} & \textbf{Mitigation} \\
+\midrule
+Data accuracy & Store-submitted inventory may go stale; use ``last updated'' timestamps and periodic reminder prompts to stores. \\
+Store adoption & Provide an easy UI for inventory updates (a few taps); consider bulk/CSV import. \\
+Verification overhead & Manual pharmacy verification could bottleneck onboarding; use a lightweight document-upload plus admin-approval flow. \\
+Measurement ambiguity & Instrument timestamps and define clear search/reservation states before development begins. \\
+Operational issues in pilot & Use staging early; ensure CI/CD produces repeatable deployments. \\
+\bottomrule
+\end{tabular}
+\caption{Key risks and planned mitigations}
+\end{table}
+
+% ---------------- 11 ----------------
+\section{Summary}
+
+This project proposes a deployable web platform that gives patients real-time visibility into medicine availability across nearby pharmacies. It meets the course criteria by emphasising time-to-value through rapid iterations, implementing CI/CD to support frequent safe releases, and using measurable evaluation criteria (especially time-to-find). It remains focused on engineering workflow, data correctness, and scalability readiness rather than research-driven novelty.
+
+\end{document}
